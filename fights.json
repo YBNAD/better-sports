@@ -1,0 +1,16 @@
+{"bkfc":[
+{"name": "BKFC 98 at Sea: Stewart vs. Duran", "at": "2027-01-24T02:00Z", "city": "Bahamas cruise", "f": [["Kai Stewart", "Bryan Duran", "Featherweight title"], ["Nathan Rivera", "Brandon Meneses"], ["Julio Perez Rodriguez", "Gabriel Mota"], ["Ramiro Figueroa", "Mick Whitehead"], ["Famez Alvarez", "Josh Marer"], ["Joey Gambino", "Matt Denning"], ["Cole Ferrell", "Robert Armas"], ["Josh Dyer", "David Simpson"], ["Josh Kuhne", "Cameron VanCamp"]]},
+{"name": "BKFC Fight Night: Kurdanov vs. Peralta", "at": "2027-02-06T02:00Z", "city": "Palm Desert, California", "f": [["Evgenii Kurdanov", "Robbie Peralta"], ["Ryan Petersen", "Josenaldo Silva"], ["Iman Williams", "Sean Schultz"], ["Eric Soto", "Juan Figuerva"], ["Mike Hansen", "Jared Lennon"], ["Daniel Bradley", "Rodney Thomas"], ["Chase Gormley", "Lewis Rumsey"], ["Caleb Joseph Avila", "James Delsid"], ["Caden Williams", "Daniel Rivera"]]},
+{"name": "BKFC 99: Bonner vs. Franco", "at": "2027-02-13T20:00Z", "city": "Sheffield, England", "f": [["Ben Bonner", "Rico Franco", "Lightweight title"], ["Jimmy Sweeney", "James Lilley"], ["Matty Hodgson", "Leigh Cohoon"], ["Tommy Hawthorn", "Dan Morel"], ["Stew Martin", "Craig Kennerdale"], ["Benjamin Lowe", "Harry Bray"], ["Kieran Bevan", "Sam Blakesley"], ["Hanan Nawaz", "Garon Singh"], ["Sally McDonald", "Dani Lee Ashfield"], ["Taz Vaznys", "Patryk Fornalski"], ["Joe Lister", "Dylan Fail"], ["Stevie Devenport", "Cory Hardy"]]},
+{"name": "BKFC KnuckleMania VII: Perdomo vs. Rothwell", "at": "2027-02-28T00:00Z", "city": "Miami", "f": [["Leonardo Perdomo", "Ben Rothwell", "Heavyweight title"], ["Gorjan Slaveski", "Bryce Henry", "Welterweight title"], ["Derek Brunson", "Anthony Smith", "Cruiserweight"], ["Lorenzo Hunt", "Esteban Rodriguez", "Ironweight title"]]},
+{"name": "BKFC 100", "at": "2027-03-20T23:00Z", "city": "Philadelphia", "f": []},
+{"name": "BKFC Italy", "at": "2027-05-08T18:00Z", "city": "Milan, Italy", "f": []}],
+"box":[
+{"day": "2027-01-09", "who": "Serrano", "at": "2027-01-10T01:00Z"},
+{"day": "2027-01-11", "who": "Iwata", "at": "2027-01-11T08:00Z"},
+{"day": "2027-01-23", "who": "Bank", "at": "2027-01-23T18:00Z", "tv": "DAZN"},
+{"day": "2027-01-29", "who": "Berlanga", "at": "2027-01-30T02:00Z"},
+{"day": "2027-01-30", "who": "Delgado", "at": "2027-01-31T01:00Z"},
+{"day": "2027-03-09", "who": "Inoue", "at": "2027-03-09T07:35Z"}],
+"more":[
+{"name": "Molly McCann vs. Chloe Watson", "day": "2027-01-16", "city": "Liverpool, England", "tv": "DAZN", "f": [["Molly McCann", "Chloe Watson"]]}]}
