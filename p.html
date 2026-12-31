@@ -4,15 +4,11 @@ const g=async u=>{const r=await fetch(u);if(!r.ok)return{ERR:r.status};return r.
 const ov=async(sp,id)=>{try{const j=await g(W+`common/v3/sports/${sp}/athletes/${id}/overview`);const s=j.statistics||{},gl=j.gameLog||{};const ev=Object.values(gl.events||{})[0]||{};delete ev.links;if(ev.opponent)ev.opponent={d:ev.opponent.displayName,a:ev.opponent.abbreviation};
 p('OV '+sp+id,Object.keys(j).join()+' | L '+J(s.labels,300)+' | S '+J((s.splits||[]).map(x=>[x.displayName,x.stats]),420)+' | GL '+J((gl.statistics||[]).map(x=>[x.displayName,x.labels,x.events?.[0]]),420)+' | EV '+J(ev,420)+' | cat '+J(s.categories,150)+(j.ERR||''))}catch(e){p('OV '+sp+id,'X '+e.message)}};
 (async()=>{let j;
-j=await g(W+'search/v2?query=mahomes&limit=5&type=player');p('PL',J(j.results?.[0]?.contents?.slice(0,2),1500));
-j=await g(W+'search/v2?query=gators&limit=6&type=team');p('TM',J(j.results?.[0]?.contents?.slice(0,2),1300));
-j=await g(W+'search/v2?query=mcconnell&limit=20&type=player');p('PL2',J(j.results?.[0]?.contents?.map(c=>[c.displayName,c.description,c.subtitle,c.uid,c.defaultLeagueSlug]),900));
-j=await g(W+'search/v2?query=lagway&limit=3&type=player');p('CFBP',J(j.results?.[0]?.contents?.map(c=>[c.displayName,c.description,c.subtitle,c.uid,c.defaultLeagueSlug]),400));
-j=await g(W+'search/v2?query=messi&limit=2&type=player');p('SOC',J(j.results?.[0]?.contents?.map(c=>[c.displayName,c.description,c.subtitle,c.uid,c.defaultLeagueSlug]),400));
-j=await g(W+'search/v2?query=pereira&limit=6&type=player');p('UFC',J(j.results?.[0]?.contents?.map(c=>[c.displayName,c.description,c.subtitle,c.uid,c.defaultLeagueSlug]),700));
-for(const[a,b]of[['football/nfl',3139477],['football/nfl',3117251],['football/college-football',4688813],['basketball/mens-college-basketball',5113969],['basketball/nba',3945274],['hockey/nhl',3895074],['baseball/mlb',39832],['mma/ufc',4705658],['soccer/usa.1',45843],['golf/pga',9478],['tennis/atp',3782]])await ov(a,b);
-j=await g(W+'common/v3/sports/football/nfl/athletes/3139477');const A=j.athlete||{};p('ATH',J({p:A.position?.displayName,t:A.team?.displayName,st:A.status,inj:A.injuries,ht:A.displayHeight,wt:A.displayWeight,age:A.age,ex:A.displayExperience,col:A.college?.name,ss:A.statsSummary},900));
-for(const t of['football/nfl/teams/10','football/college-football/teams/57','soccer/usa.1/teams/20232','hockey/nhl/teams/10']){j=await g(S+'site/v2/sports/'+t+'/roster');p('RO '+t,(j.ERR||'')+J(j.athletes?.map?.(x=>x.items?[x.position,x.items.length]:0).slice(0,5),200)+J(Object.keys((j.athletes?.[0]?.items||j.athletes||[])[0]||{}),500)+J(j.team,500))}
-j=await g(S+'site/v2/sports/football/nfl/teams/10/statistics');p('TS',J(j.results?.stats?.categories?.map(c=>[c.name,c.stats?.length,c.stats?.slice(0,2)]),700));
+for(const t of['football/nfl/teams/10','football/college-football/teams/57','basketball/nba/teams/13','basketball/mens-college-basketball/teams/57','hockey/nhl/teams/10','baseball/mlb/teams/19','soccer/usa.1/teams/20232']){j=await g(S+'site/v2/sports/'+t+'/statistics');p('TS '+t,(j.ERR||'')+(j.results?.stats?.categories||[]).map(c=>c.name+':'+(c.stats||[]).map(x=>x.name+'='+x.displayValue+(x.rankDisplayValue?'('+x.rankDisplayValue+')':'')).join(' ')).join(' || ').slice(0,1900)+' OPP '+J(Object.keys(j.results||{}),200));
+j=await g(S+'site/v2/sports/'+t+'/schedule');const e=j.events||[];p('SC',e.length+' '+J(e.map(x=>x.competitions[0].status.type.state[1]).join(''),120)+J(e[0]?.competitions?.[0]?.competitors?.[0]&&{...e[0].competitions[0].competitors[0],team:0},500)+J(j.team,300))}
+j=await g(W+'common/v3/sports/mma/ufc/athletes/4705658/overview');p('FH',J(j.fightHistory,1500));p('UF',J(j.upcomingFight,600));
+j=await g(W+'common/v3/sports/mma/ufc/athletes/4705658');const a=j.athlete||{};p('MA',J({k:Object.keys(a),ss:a.statsSummary,wc:a.weightClass,n:a.nickname},1100));
+j=await g(W+'common/v3/sports/basketball/nba/athletes/1966');p('NA',J({ss:j.athlete.statsSummary?.statistics?.map(x=>[x.displayName,x.shortDisplayName,x.abbreviation,x.displayValue,x.rankDisplayValue]),in:j.athlete.injuries?.[0]},900));
+j=await g(W+'common/v3/sports/football/nfl/athletes/4040715/overview');p('DEF?',J(j.statistics?.labels)+J(j.gameLog?.statistics?.map(x=>[x.displayName,x.labels]),300));
 o.textContent+='DONE'})().catch(e=>o.textContent+='FAIL '+e.message+'DONE')
 </script>
