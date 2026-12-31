@@ -1,5 +1,5 @@
 // Bump V here and in index.html (app.js?v=) with every update. If a phone has an old saved page, this fetches the new one and reloads once.
-const V='18';try{const s=document.currentScript?.src||'';if(/^https?:/.test(s)&&new URL(s).searchParams.get('v')!=V&&sessionStorage.v!=V){sessionStorage.v=V;fetch(location.pathname,{cache:'reload'}).finally(()=>location.reload())}}catch{}
+const V='19';try{const s=document.currentScript?.src||'';if(/^https?:/.test(s)&&new URL(s).searchParams.get('v')!=V&&sessionStorage.v!=V){sessionStorage.v=V;fetch(location.pathname,{cache:'reload'}).finally(()=>location.reload())}}catch{}
 const API='https://site.api.espn.com/apis/site/v2/sports/';
 // key: [path, name, extra, kind]
 const LG={nfl:['football/nfl','NFL'],cfb:['football/college-football','College football','&groups=80&limit=200'],nba:['basketball/nba','NBA'],cbb:['basketball/mens-college-basketball','College basketball','&groups=50&limit=400'],ufc:['mma/ufc','UFC','','card'],box:['','Boxing','','card'],bkfc:['','BKFC','','card'],pfl:['mma/pfl','PFL','','card'],mvp:['mma/mvp','MVP MMA','','card'],omma:['mma/other','More MMA','','card'],
@@ -101,6 +101,7 @@ const nw=f=>nextG[f.lg+':'+f.id]?.g?.when||nextG[f.lg+':'+f.id]?.when||'9';
 /* ---- fights ---- */
 // UFC, PFL and other MMA come from the scores feed. Boxing comes from ESPN's boxing schedule.
 // Bare knuckle cards and boxing start times are typed into fights.json, since no free feed has them.
+const BOX=['content','now'].map(h=>`https://${h}.core.api.espn.com/v1/sports/news/12508267`);
 let fights={},fBusy=null,fAt=0,fDone=false,fl='';
 const mainAt=g=>g.main?.when||g.when;
 const fday=g=>new Date(mainAt(g)),over=g=>g.state=='post'||(g.tba?ymd(new Date(g.when))<ymd(today()):new Date(mainAt(g))-now()<-216e5);
@@ -118,7 +119,7 @@ function loadFights(){if(fBusy)return fBusy;if(Date.now()-fAt<18e5)return Promis
  const keep=(lg,L)=>{fights[lg]=L.sort((a,b)=>new Date(mainAt(a))-new Date(mainAt(b)));for(const g of L)extra[lg+g.id]=g;paint()},file=grab(new URL('fights.json',location.href).href);
  const jobs=[...['ufc','pfl','mvp','omma'].map(lg=>grab(`${LG[lg][0]}/scoreboard?dates=${D(-1)}-${D(200)}&limit=100`).then(j=>keep(lg,norm(lg,j)))),
   file.then(X=>keep('bkfc',X.bkfc.map(b=>own('bkfc',b.name,num(b.at,b.name),b.city,'BKFC+',b.at,false,b.f)))),
-  Promise.all([grab('https://content.core.api.espn.com/v1/sports/news/12508267'),file.catch(()=>({box:[],more:[]}))]).then(([j,X])=>{const L=boxing(j.headlines[0].story,X);keep('box',[...L,...X.more.filter(b=>!L.some(g=>g.f.some(f=>f.a.n==b.f[0][0]||f.b.n==b.f[0][0]))).map(b=>own('box',b.name,num(b.day,b.city),b.city,b.tv,b.at||eve(b.day),!b.at,b.f))])})];
+  Promise.all([grab(BOX[0]).catch(()=>grab(BOX[1])).then(j=>{const t=j.headlines[0].story;put('boxsched',t);return t}).catch(e=>{const t=get('boxsched','');if(!t)throw e;bad++;return t}),file.catch(()=>({box:[],more:[]}))]).then(([t,X])=>{const L=boxing(t,X);keep('box',[...L,...X.more.filter(b=>!L.some(g=>g.f.some(f=>f.a.n==b.f[0][0]||f.b.n==b.f[0][0]))).map(b=>own('box',b.name,num(b.day,b.city),b.city,b.tv,b.at||eve(b.day),!b.at,b.f))])})];
  return fBusy=Promise.all(jobs.map(p=>p.catch(e=>{bad++;console.log('fights',e.message)}))).then(()=>{fBusy=null;fDone=true;fAt=bad?Date.now()-177e4:Date.now();paint()})}
 function fightRow(g){const t=find(g.lg,g.id)||g,title=/title/i.test(g.main?.note||'');return`<button class="g ${t.state=='in'?'on':''}" data-go="${href(g)}"><div><div class="t ft"><span>${esc(g.name)}</span></div><div class="m">${esc([LG[g.lg][1],g.city].filter(Boolean).join(', '))}${title?' <b class="ttl">Title fight</b>':''}</div></div><div></div><div class="x"><b>${t.state=='in'?'Live now':fdate(g)}</b>${g.tba?'Time TBA':time(mainAt(g))}${g.tv?`<br>${esc(g.tv)}`:''}</div></button>`}
 function fightsPage(){loadFights();const has=['ufc','box','bkfc','pfl','mvp','omma'].filter(k=>fights[k]?.some(g=>!over(g))||k=='pfl'&&fDone);if(fl&&!has.includes(fl))fl='';
