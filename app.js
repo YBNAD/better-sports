@@ -1,5 +1,5 @@
 // Bump V here and in index.html (app.js?v=) with every update. If a phone has an old saved page, this fetches the new one and reloads once.
-const V='25';try{const s=document.currentScript?.src||'';if(/^https?:/.test(s)&&new URL(s).searchParams.get('v')!=V&&sessionStorage.v!=V){sessionStorage.v=V;fetch(location.pathname,{cache:'reload'}).finally(()=>location.reload())}}catch{}
+const V='26';try{const s=document.currentScript?.src||'';if(/^https?:/.test(s)&&new URL(s).searchParams.get('v')!=V&&sessionStorage.v!=V){sessionStorage.v=V;fetch(location.pathname,{cache:'reload'}).finally(()=>location.reload())}}catch{}
 const API='https://site.api.espn.com/apis/site/v2/sports/';
 // key: [path, name, extra, kind]
 const LG={nfl:['football/nfl','NFL'],cfb:['football/college-football','College football','&groups=80&limit=200'],nba:['basketball/nba','NBA'],cbb:['basketball/mens-college-basketball','College basketball','&groups=50&limit=400'],ufc:['mma/ufc','UFC','','card'],box:['','Boxing','','card'],bkfc:['','BKFC','','card'],pfl:['mma/pfl','PFL','','card'],mvp:['mma/mvp','MVP MMA','','card'],omma:['mma/other','More MMA','','card'],
@@ -408,12 +408,13 @@ const teamNow=(lg,id)=>{const x=nextG[lg+':'+id]||{},g=data[lg]?.find(g=>g.k=='v
  last=[g?.state=='post'?g:null,x.last].filter(z=>z&&z!=live).sort((a,b)=>new Date(b.when)-new Date(a.when))[0],next=[g?.state=='pre'?g:null,x.g].filter(z=>z&&z.id!=live?.id&&z.id!=last?.id&&new Date(z.when)>now()-6e6).sort((a,b)=>new Date(a.when)-new Date(b.when))[0];
  const me=g&&(g.a.id==id?g.a:g.b);return{live,last,next,rec:x.rec||(g?.state=='pre'?me.rec:'')||''}};
 const sides=(g,id)=>g.a.id==id?[g.a,g.b,'at']:[g.b,g.a,'vs'];
+const fin2=(a,o)=>[a.s,o.s].sort((x,y)=>y-x).map(esc).join('-');
 const nextLine=(g,id)=>{const[,o,w]=sides(g,id);return fl2('Next',`${w} ${esc(o.n)}`,`${shortDay(g.when)}${/\d:\d\d/.test(g.text)?', '+esc(g.text):''}`)};
 const fvBox=(h,l,n,m,rec,body,on=0)=>`<button class="fv ${on?'on':''}" data-go="${esc(h)}"><span class="fv1">${l}<b>${esc(n)}<span class="m">${esc(m)}</span></b><span class="fr2">${esc(rec)}</span></span>${body}</button>`;
 function favTeam(f){if(!f.id){const g=(fights[f.lg]||[]).find(g=>!over(g)),t=g&&(find(g.lg,g.id)||g),live=t?.state=='in';return fvBox(g?href(g):'#f',dot({c:hex(f.c),l:f.l}),f.n,'Every fight card','',g?fl2(live?'Live':'Next',esc(names(g)[1]),live?'Happening now':`${fdate(g)}, ${clock(g)}`,live):'',live)}
  const s=teamNow(f.lg,f.id);let h='';
  if(s.live){const[a,o,w]=sides(s.live,f.id);h+=fl2('Live',`<b class="fs">${esc(a.s)}-${esc(o.s)}</b> ${w} ${esc(o.n)}`,esc(s.live.text),1)}
- if(s.last&&!s.live){const[a,o,w]=sides(s.last,f.id);h+=fl2('Last',`<b>${a.win?'Won':o.win?'Lost':'Tied'} ${esc(a.s)}-${esc(o.s)}</b> ${w} ${esc(o.n)}`,shortDay(s.last.when))}
+ if(s.last&&!s.live){const[a,o,w]=sides(s.last,f.id);h+=fl2('Last',`<b>${a.win?'Won':o.win?'Lost':'Tied'} ${fin2(a,o)}</b> ${w} ${esc(o.n)}`,shortDay(s.last.when))}
  if(s.next)h+=nextLine(s.next,f.id);const x=nextG[f.lg+':'+f.id];
  return fvBox(`#t/${f.lg}/${f.id}`,dot({c:hex(f.c),l:f.l}),f.n,LG[f.lg][1],s.rec,h||`<span class="fl"><span class="m" style="grid-column:1/-1;text-align:left">${x?.done?'No games coming up.':'Loading...'}</span></span>`,!!s.live)}
 const statLine=L=>L.slice(0,2).map(c=>`<span class="ln">${c.map(([v,k])=>`<b>${esc(v)}</b> ${esc(k=='C/ATT'?'':k)}`).join(' ')}</span>`).join('');
@@ -423,7 +424,7 @@ function favFighter(m){const own=isOwn(m.lg),p=need((own?'wk'+m.lg:'fi')+m.id,()
  return fvBox(`#p/${m.lg}/${encodeURIComponent(m.id)}`,'',m.n,own?LG[m.lg][1]:p?.wc||LG[m.lg][1],rec,h)}
 function favMan(m){if(LG[m.lg][3]=='card')return favFighter(m);const p=need('p'+m.lg+m.id,()=>getPlayer(m.lg,m.id)).d,s=m.team?teamNow(m.lg,m.team):{},g=gameOf(m),ln=g&&g.state!='pre'?lineOf(m):'';let h='';
  if(s.live){const[a,o,w]=sides(s.live,m.team);h+=fl2('Live',`${esc(a.s)}-${esc(o.s)} ${w} ${esc(o.n)}`,esc(s.live.text),1)+(ln?`<span class="fst">${ln}</span>`:'')}
- else if(ln){const[a,o,w]=sides(g,m.team);h+=fl2('Last',`${w} ${esc(o.n)}, ${a.win?'won':o.win?'lost':'tied'} ${esc(a.s)}-${esc(o.s)}`,shortDay(g.when))+`<span class="fst">${ln}</span>`}
+ else if(ln){const[a,o,w]=sides(g,m.team);h+=fl2('Last',`${w} ${esc(o.n)}, ${a.win?'won':o.win?'lost':'tied'} ${fin2(a,o)}`,shortDay(g.when))+`<span class="fst">${ln}</span>`}
  else if(p?.games?.[0]){const e=p.games[0];h+=fl2('Last',esc(e.vs)+(e.res?', '+esc(e.res.replace(/^W /,'won ').replace(/^L /,'lost ').replace(/^T /,'tied ')):''),shortDay(e.when))+`<span class="fst">${statLine(e.L)}</span>`}
  if(s.next)h+=nextLine(s.next,m.team);return fvBox(`#p/${m.lg}/${encodeURIComponent(m.id)}`,logo(m.l),m.n,[m.tn,LG[m.lg][1]].filter(Boolean).join(', '),'',(p?.inj?`<span class="fst" style="margin-left:0"><span class="tag">${esc(p.inj)}</span></span>`:'')+h,!!s.live)}
 function teams(){nexts();if(men.some(m=>isOwn(m.lg))||fav.some(f=>!f.id))loadFights();const any=fav.length+men.length;if(!any)edit=false;set('head',`<div class="day"><h1>Favorites</h1>${any?`<button class="btn" data-edit="1">${edit?'Done':'Edit'}</button>`:''}</div>`);
