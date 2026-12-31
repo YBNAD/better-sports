@@ -1,3 +1,5 @@
+// Bump V here and in index.html (app.js?v=) with every update. If a phone has an old saved page, this fetches the new one and reloads once.
+const V='3';try{const s=document.currentScript?.src||'';if(/^https?:/.test(s)&&new URL(s).searchParams.get('v')!=V&&sessionStorage.v!=V){sessionStorage.v=V;fetch(location.pathname,{cache:'reload'}).finally(()=>location.reload())}}catch{}
 const API='https://site.api.espn.com/apis/site/v2/sports/';
 // key: [path, name, extra, kind]
 const LG={nfl:['football/nfl','NFL'],cfb:['football/college-football','College football','&groups=80&limit=200'],nba:['basketball/nba','NBA'],cbb:['basketball/mens-college-basketball','College basketball','&groups=50&limit=400'],ufc:['mma/ufc','UFC','','card'],
