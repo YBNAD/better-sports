@@ -1,10 +1,18 @@
-<!DOCTYPE html><meta charset=utf-8><title>p</title><pre id=o></pre><script>
-const S='https://site.api.espn.com',W='https://site.web.api.espn.com',U=[
-W+'/apis/search/v2?query=lebron&limit=10',W+'/apis/search/v2?query=lebron&limit=10&type=player',S+'/apis/search/v2?query=lebron&limit=10',W+'/apis/common/v3/search?query=lebron&limit=10&type=player',S+'/apis/common/v3/search?query=lebron&limit=5',
-W+'/apis/common/v3/sports/basketball/nba/athletes/1966',W+'/apis/common/v3/sports/basketball/nba/athletes/1966/overview',W+'/apis/common/v3/sports/basketball/nba/athletes/1966/stats',W+'/apis/common/v3/sports/basketball/nba/athletes/1966/gamelog',
-S+'/apis/site/v2/sports/basketball/nba/teams/13/roster',S+'/apis/site/v2/sports/basketball/nba/teams/13/statistics',W+'/apis/site/v2/sports/basketball/nba/teams/13/roster',
-'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/athletes/1966','https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/2027/types/2/athletes/1966/statistics','https://sports.core.api.espn.com/v3/sports/basketball/nba/athletes?limit=1000&active=true',
-W+'/apis/common/v3/sports/basketball/nba/statistics/byathlete?limit=5'];
-const sh=(v,d)=>Array.isArray(v)?`[${v.length}]`+(v.length&&d?sh(v[0],d-1):''):v&&typeof v=='object'?(d?'{'+Object.entries(v).slice(0,14).map(([k,x])=>k+':'+sh(x,d-1)).join(', ')+'}':'{}'):JSON.stringify(v)?.slice(0,50);
-(async()=>{for(const u of U){let t;try{const r=await fetch(u);t=r.status+' ';const x=await r.text();t+=x.length+' ';try{t+=sh(JSON.parse(x),4).slice(0,1300)}catch{t+=x.slice(0,80)}}catch(e){t='BLOCKED '+e.message}o.textContent+=u.slice(8)+'\n   '+t+'\n'}o.textContent+='DONE'})()
+<!DOCTYPE html><meta charset=utf-8><title>p</title><pre id=o style="white-space:pre-wrap"></pre><script>
+const S='https://site.api.espn.com/apis/',W='https://site.web.api.espn.com/apis/',J=(x,n=700)=>JSON.stringify(x)?.replace(/"(\w+)":/g,'$1:').slice(0,n);
+const g=async u=>{const r=await fetch(u);if(!r.ok)return{ERR:r.status};return r.json()};const p=(t,x)=>o.textContent+=t+' > '+x+'\n';
+const ov=async(sp,id)=>{try{const j=await g(W+`common/v3/sports/${sp}/athletes/${id}/overview`);const s=j.statistics||{},gl=j.gameLog||{};const ev=Object.values(gl.events||{})[0]||{};delete ev.links;if(ev.opponent)ev.opponent={d:ev.opponent.displayName,a:ev.opponent.abbreviation};
+p('OV '+sp+id,Object.keys(j).join()+' | L '+J(s.labels,300)+' | S '+J((s.splits||[]).map(x=>[x.displayName,x.stats]),420)+' | GL '+J((gl.statistics||[]).map(x=>[x.displayName,x.labels,x.events?.[0]]),420)+' | EV '+J(ev,420)+' | cat '+J(s.categories,150)+(j.ERR||''))}catch(e){p('OV '+sp+id,'X '+e.message)}};
+(async()=>{let j;
+j=await g(W+'search/v2?query=mahomes&limit=5&type=player');p('PL',J(j.results?.[0]?.contents?.slice(0,2),1500));
+j=await g(W+'search/v2?query=gators&limit=6&type=team');p('TM',J(j.results?.[0]?.contents?.slice(0,2),1300));
+j=await g(W+'search/v2?query=mcconnell&limit=20&type=player');p('PL2',J(j.results?.[0]?.contents?.map(c=>[c.displayName,c.description,c.subtitle,c.uid,c.defaultLeagueSlug]),900));
+j=await g(W+'search/v2?query=lagway&limit=3&type=player');p('CFBP',J(j.results?.[0]?.contents?.map(c=>[c.displayName,c.description,c.subtitle,c.uid,c.defaultLeagueSlug]),400));
+j=await g(W+'search/v2?query=messi&limit=2&type=player');p('SOC',J(j.results?.[0]?.contents?.map(c=>[c.displayName,c.description,c.subtitle,c.uid,c.defaultLeagueSlug]),400));
+j=await g(W+'search/v2?query=pereira&limit=6&type=player');p('UFC',J(j.results?.[0]?.contents?.map(c=>[c.displayName,c.description,c.subtitle,c.uid,c.defaultLeagueSlug]),700));
+for(const[a,b]of[['football/nfl',3139477],['football/nfl',3117251],['football/college-football',4688813],['basketball/mens-college-basketball',5113969],['basketball/nba',3945274],['hockey/nhl',3895074],['baseball/mlb',39832],['mma/ufc',4705658],['soccer/usa.1',45843],['golf/pga',9478],['tennis/atp',3782]])await ov(a,b);
+j=await g(W+'common/v3/sports/football/nfl/athletes/3139477');const A=j.athlete||{};p('ATH',J({p:A.position?.displayName,t:A.team?.displayName,st:A.status,inj:A.injuries,ht:A.displayHeight,wt:A.displayWeight,age:A.age,ex:A.displayExperience,col:A.college?.name,ss:A.statsSummary},900));
+for(const t of['football/nfl/teams/10','football/college-football/teams/57','soccer/usa.1/teams/20232','hockey/nhl/teams/10']){j=await g(S+'site/v2/sports/'+t+'/roster');p('RO '+t,(j.ERR||'')+J(j.athletes?.map?.(x=>x.items?[x.position,x.items.length]:0).slice(0,5),200)+J(Object.keys((j.athletes?.[0]?.items||j.athletes||[])[0]||{}),500)+J(j.team,500))}
+j=await g(S+'site/v2/sports/football/nfl/teams/10/statistics');p('TS',J(j.results?.stats?.categories?.map(c=>[c.name,c.stats?.length,c.stats?.slice(0,2)]),700));
+o.textContent+='DONE'})().catch(e=>o.textContent+='FAIL '+e.message+'DONE')
 </script>
