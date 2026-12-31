@@ -1,0 +1,10 @@
+<!DOCTYPE html><meta charset=utf-8><title>p</title><pre id=o></pre><script>
+const S='https://site.api.espn.com',W='https://site.web.api.espn.com',U=[
+W+'/apis/search/v2?query=lebron&limit=10',W+'/apis/search/v2?query=lebron&limit=10&type=player',S+'/apis/search/v2?query=lebron&limit=10',W+'/apis/common/v3/search?query=lebron&limit=10&type=player',S+'/apis/common/v3/search?query=lebron&limit=5',
+W+'/apis/common/v3/sports/basketball/nba/athletes/1966',W+'/apis/common/v3/sports/basketball/nba/athletes/1966/overview',W+'/apis/common/v3/sports/basketball/nba/athletes/1966/stats',W+'/apis/common/v3/sports/basketball/nba/athletes/1966/gamelog',
+S+'/apis/site/v2/sports/basketball/nba/teams/13/roster',S+'/apis/site/v2/sports/basketball/nba/teams/13/statistics',W+'/apis/site/v2/sports/basketball/nba/teams/13/roster',
+'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/athletes/1966','https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/2027/types/2/athletes/1966/statistics','https://sports.core.api.espn.com/v3/sports/basketball/nba/athletes?limit=1000&active=true',
+W+'/apis/common/v3/sports/basketball/nba/statistics/byathlete?limit=5'];
+const sh=(v,d)=>Array.isArray(v)?`[${v.length}]`+(v.length&&d?sh(v[0],d-1):''):v&&typeof v=='object'?(d?'{'+Object.entries(v).slice(0,14).map(([k,x])=>k+':'+sh(x,d-1)).join(', ')+'}':'{}'):JSON.stringify(v)?.slice(0,50);
+(async()=>{for(const u of U){let t;try{const r=await fetch(u);t=r.status+' ';const x=await r.text();t+=x.length+' ';try{t+=sh(JSON.parse(x),4).slice(0,1300)}catch{t+=x.slice(0,80)}}catch(e){t='BLOCKED '+e.message}o.textContent+=u.slice(8)+'\n   '+t+'\n'}o.textContent+='DONE'})()
+</script>
