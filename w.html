@@ -1,6 +1,6 @@
 <!doctype html><meta charset=utf-8><div id=head></div><nav></nav><main id=main></main><pre id=o></pre>
-<script src="app.js"></script><script>(async()=>{const o=document.getElementById('o');await loadFights();const Z=ms=>new Promise(r=>setTimeout(r,ms));
-for(const lg of['box','bkfc'])for(const g of fights[lg]||[]){for(let i=0;i<40;i++){look(g);if(!wkBusy&&!g.f.some(x=>[x.a.n,x.b.n].some(n=>!(n in WK)&&!/^tb/i.test(n))))break;await Z(300)}
- o.textContent+=lg+' '+g.name+': '+g.f.flatMap(x=>[x.a.n,x.b.n]).map(n=>n+(WK[n]?` [${WK[n].t} ${WK[n].rec}]`:' -')).join('; ')+'\n'}
+<script src="app.js"></script><script>(async()=>{const o=document.getElementById('o');await loadFights();document.getElementById("main").hidden=true;for(const w of["berlanga","tyson f","inoue"]){q=w;seenQ[w]=0;ask();await new Promise(r=>setTimeout(r,2500));o.textContent+=w+": "+JSON.stringify(seenQ[w].b)+"\n"}const Z=ms=>new Promise(r=>setTimeout(r,ms));
+const LLL=["Amanda Serrano","Teofimo Lopez","Naoya Inoue","Shokichi Iwata","Shurretta Metcalf","Tenshin Nasukawa","Ben Crocker (boxer)","Martin Bakole","Janibek Alimkhanuly","Molly McCann","Tyson Fury","Muhammad Ali","Conor Benn","Chris Eubank Jr"];for(const t of LLL)WK[t]={t,rec:"x"};
+
 for(const n in WK)if(WK[n]){const lg=fights.bkfc.some(g=>g.f.some(x=>x.a.n==n||x.b.n==n))?'bkfc':'box';try{const p=await getWiki(lg,WK[n].t);o.textContent+=`${p.n}|${p.nick}|${p.from}|ib ${p.ibr}|${Object.entries(p.T).map(([k,L])=>k+' '+L.length+' '+tally(L)).join(' / ')}|${p.bio.map(b=>b.join('=')).join(';')}|${(L=>L?[L.op,L.win,L.end,L.when.slice(0,10),L.title,L.ot].join(','):'')(Object.values(p.T)[0]?.[0])}\n`}catch(e){o.textContent+=n+' FAIL '+e+'\n'}}
 o.textContent+='ALLDONE'})()</script>
