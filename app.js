@@ -13,12 +13,12 @@ const now=()=>new Date(Date.now()+(window.SHIFT||0));
 const today=()=>{const d=now();if(d.getHours()<4)d.setDate(d.getDate()-1);d.setHours(12,0,0,0);return d};
 const ymd=d=>`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`,iso=d=>ymd(d).replace(/(....)(..)(..)/,'$1-$2-$3');
 let day=today(),follow=true,only='',open=new Set(),data={},nextG={},busy={},due={},okAt=0,fails=0;
-const grab=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(API+u,{signal:c.signal,cache:'no-store'});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
+const grab=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(/^http/.test(u)?u:API+u,{signal:c.signal,cache:'no-store'});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
 const time=(d,ok=true)=>ok===false?'Time TBD':new Date(d).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
 const hex=c=>/^[0-9a-f]{6}$/i.test(c||'')?'#'+c:'#666';
 
 /* ---- turn the feed into one simple shape ---- */
-const tv=c=>[...new Set((c.broadcasts||[]).flatMap(b=>b.names||(b.media?[b.media.shortName]:[])).concat(c.broadcast||[]))].filter(Boolean)[0]||'';
+const tv=c=>[...new Set((c.broadcasts||[]).flatMap(b=>b.names||(b.media?[b.media.shortName]:[])).concat(c.broadcast||[]))].filter(Boolean).sort((a,b)=>/league pass/i.test(a)-/league pass/i.test(b))[0]||'';
 function status(c,ev){const s=c.status||ev?.status||{},t=s.type||{},st=t.state||'pre',when=c.date||ev?.date;let d=t.shortDetail||t.description||'';
  if(st=='pre')d=/postpon|cancel|delay|tbd/i.test(t.description||'')&&!/scheduled/i.test(t.description)?t.description:time(when,c.timeValid??ev?.timeValid);
  return{state:/postpon|cancel/i.test(t.description||'')?'post':st,text:d,when,period:s.period||0,clock:s.clock??0,off:/postpon|cancel/i.test(t.description||'')}}
@@ -40,12 +40,13 @@ function norm(lg,j){const kind=LG[lg][3],out=[];for(const ev of j.events||[]){tr
 
 /* ---- loading ---- */
 async function load(lg){if(busy[lg])return;busy[lg]=1;const at=ymd(day);try{const j=await grab(`${LG[lg][0]}/scoreboard?dates=${at}${LG[lg][2]||''}`);if(at!=ymd(day))return;
- data[lg]=norm(lg,j);if(LG[lg][3]=='card'){const n=(j.leagues?.[0]?.calendar||[]).filter(c=>c.label&&new Date(c.endDate)>now()).sort((a,b)=>a.startDate<b.startDate?-1:1)[0];if(n)nextG[lg+':']={name:n.label,when:n.startDate}}
- okAt=Date.now();fails=0;const L=data[lg],soon=L.some(g=>g.state=='pre'&&new Date(g.when)-now()<6e5);
+ data[lg]=norm(lg,j);
+ okAt=Date.now();fails=0;const L=data[lg];for(const f of fav)if(f.lg==lg&&f.id&&!f.c){const s=L.flatMap(g=>[g.a,g.b]).find(x=>x?.id==f.id);if(s){f.c=s.c.slice(1);put('teams',fav)}}const soon=L.some(g=>g.state=='pre'&&new Date(g.when)-now()<6e5);
  due[lg]=Date.now()+(L.some(g=>g.state=='in')?12e3:soon?3e4:L.length?12e4:9e5)}
  catch{if(at==ymd(day)){fails++;due[lg]=Date.now()+15e3;data[lg]??=null}}finally{delete busy[lg];if(at!=ymd(day))due[lg]=0;paint()}}
 function tick(){if(document.hidden)return;if(follow&&ymd(today())!=ymd(day))setDay(today());const n=Date.now();for(const k in LG)if(!busy[k]&&n>=(due[k]||0))load(k);const g=route();if(g[0]=='g'&&n>=(due.sum||0))detail(g[1],g[2])}
-async function nexts(){for(const f of fav){const k=f.lg+':'+f.id;if(!f.id||nextG[k])continue;nextG[k]={};grab(`${LG[f.lg][0]}/teams/${f.id}`).then(j=>{const t=j.team||{},ev=t.nextEvent?.[0],c=ev?.competitions?.[0],g=c&&vs(f.lg,ev,c);nextG[k]={g,rec:t.record?.items?.[0]?.summary||'',stand:t.standingSummary||''};paint()}).catch(()=>{delete nextG[k]})}}
+function card(lg,j){const n=(j.leagues?.[0]?.calendar||[]).filter(c=>c.label&&new Date(c.endDate)>now()).sort((a,b)=>a.startDate<b.startDate?-1:1)[0];nextG[lg+':']=n?{name:n.label,when:n.startDate}:{}}
+async function nexts(){for(const f of fav){const k=f.lg+':'+f.id;if(nextG[k])continue;nextG[k]={};if(!f.id){grab(LG[f.lg][0]+'/scoreboard').then(j=>{card(f.lg,j);paint()}).catch(()=>{delete nextG[k]});continue}grab(`${LG[f.lg][0]}/teams/${f.id}/schedule`).then(j=>{const ev=(j.events||[]).find(e=>e.competitions?.[0]?.status?.type?.state=='pre'&&new Date(e.date)>now()),c=ev?.competitions?.[0],g=c&&vs(f.lg,ev,c);nextG[k]={g,rec:j.team?.recordSummary||''};paint()}).catch(()=>{delete nextG[k]})}}
 const setDay=d=>{day=d;follow=ymd(d)==ymd(today());data={};due={};open.clear();only='';paint();tick()};
 
 /* ---- scores screen ---- */
@@ -61,7 +62,7 @@ function block(title,list,cls){if(!list.length)return'';let h=`<h2 class="${cls|
  for(const k of ks){const L=by[k].sort((a,b)=>(b.close||0)-(a.close||0)||((b.a?.rk||b.b?.rk)?1:0)-((a.a?.rk||a.b?.rk)?1:0)||(a.when<b.when?-1:a.when>b.when?1:0)),id=title+k,cap=only||open.has(id)||L.length<8?1e9:6;
   h+=(only?'':`<h3>${LG[k][1]}</h3>`)+L.slice(0,cap).map(g=>row(g)).join('')+(L.length>cap?`<button class="more" data-more="${esc(id)}">Show ${L.length-cap} more</button>`:'')}return h}
 function nextRow(f){const x=nextG[f.lg+':'+f.id]||{};if(!f.id)return x.name?`<div class="g"><div><div class="t">${dot({c:hex(f.c)})}<span>${esc(x.name)}</span></div></div><div></div><div class="x"><b>${dayName(x.when)}</b>${time(x.when)}</div></div>`:'';
- const g=x.g;if(!g||g.state!='pre'||new Date(g.when)<now())return'';const me=g.a.id==f.id,o=me?g.b:g.a;return`<div class="g"><div><div class="t">${dot({c:hex(f.c)})}<span>${esc(me?g.a.n:g.b.n)}</span><small>${esc(x.rec)}</small></div><div class="m" style="padding-left:14px">${me?'at':'vs'} ${esc(o.n)}, ${esc(LG[f.lg][1])}</div></div><div></div><div class="x"><b>${dayName(g.when)}</b>${esc(g.text)}</div></div>`}
+ const g=x.g;if(!g||g.state!='pre'||new Date(g.when)<now())return'';const me=g.a.id==f.id,o=me?g.b:g.a;return`<div class="g"><div><div class="t">${dot({c:hex(f.c)})}<span>${esc(me?g.a.n:g.b.n)}</span><small>${esc(x.rec)}</small></div><div class="m" style="padding-left:14px">${me?'at':'vs'} ${esc(o.n)}, ${esc(LG[f.lg][1])}</div></div><div></div><div class="x"><b>${dayName(g.when)}</b>${esc(g.text)}${g.tv?`<br>${esc(g.tv)}`:''}</div></div>`}
 function dayName(w){const d=new Date(w),a=new Date(d);a.setHours(12,0,0,0);const n=Math.round((a-today())/864e5);return n==0?'Today':n==1?'Tomorrow':n==-1?'Yesterday':d.toLocaleDateString('en-US',n>1&&n<7?{weekday:'long'}:{month:'short',day:'numeric'})}
 function scores(){const all=Object.values(data).filter(Boolean).flat(),has=Object.keys(LG).filter(k=>data[k]?.length);if(only&&!has.includes(only))only='';
  set('head',`<div class="day"><button class="ar" data-day="-1" aria-label="Previous day">‹</button><label>${dayName(day)}${Math.abs(day-today())<15e7?`<span class="m"> ${day.toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span>`:''}<input type="date" id="pick" aria-label="Pick a day" value="${iso(day)}"></label><button class="ar" data-day="1" aria-label="Next day">›</button></div>${has.length>1?`<div class="chips" role="group" aria-label="Sport"><button data-only="" aria-pressed="${!only}">All</button>${has.map(k=>`<button data-only="${k}" aria-pressed="${only==k}">${LG[k][1]}</button>`).join('')}</div>`:''}`);
@@ -98,11 +99,13 @@ function game(lg,id){const g=find(lg,id);set('head',`<div class="top"><a href="#
 
 /* ---- my teams ---- */
 let list=null,q='';const POOL=['nfl','cfb','nba','cbb','mlb','nhl','wnba','wcbb','epl','mls','liga','mex'];
-async function teams(){if(!list){list=[];POOL.forEach(k=>grab(`${LG[k][0]}/teams?limit=1000`).then(j=>{(j.sports?.[0]?.leagues?.[0]?.teams||[]).forEach(({team:t})=>list.push({lg:k,id:String(t.id),n:t.displayName,c:t.color||'',ab:t.abbreviation||''}));if(route()[0]=='teams')found()}).catch(()=>{}))}
+let left=0;
+const walk=(n,a=[])=>{(n?.standings?.entries||[]).forEach(e=>e.team&&a.push(e.team));(n?.children||[]).forEach(c=>walk(c,a));return a};
+function teams(){if(!list){const c=get('list',null);if(c&&Date.now()-c.at<6048e5)list=c.t;else{list=[];left=POOL.length;let bad=0;POOL.forEach(k=>grab(`https://site.api.espn.com/apis/v2/sports/${LG[k][0]}/standings`).then(j=>{const seen=new Set();walk(j).forEach(t=>{if(!seen.has(t.id)){seen.add(t.id);list.push({lg:k,id:String(t.id),n:t.displayName,c:'',ab:t.abbreviation||''})}})}).catch(()=>{bad++}).finally(()=>{left--;if(!left&&!bad)put('list',{at:Date.now(),t:list});if(!left&&bad==POOL.length)list=null;if(route()[0]=='teams')found()}))}}
  set('head',`<div class="day"><h1>My teams</h1></div>`);if(!$('q'))$('main').innerHTML=`<input id="q" type="search" placeholder="Find a team" aria-label="Find a team" autocomplete="off" value="${esc(q)}"><div id="found"></div>`,last.main='';found()}
 function found(){const el=$('found');if(!el)return;const line=t=>`<div class="r"><span class="t" style="height:auto">${dot({c:hex(t.c)})}<span style="white-space:normal">${esc(t.n)}<span class="m">${t.id?esc(LG[t.lg][1]):'Every fight card'}</span></span></span>${btnFol(t.lg,t.id,t.n,t.c,isFav(t.lg,t.id)?'Following':'Follow')}</div>`;
  const w=q.toLowerCase().split(/\s+/).filter(Boolean);if(!w.length){el.innerHTML=fav.length?fav.map(line).join(''):'<p class="empty">Search for a team to follow it.</p>';return}
- const r=[...(list||[]),{lg:'ufc',id:'',n:'UFC',c:'d20a0a',ab:'MMA'}].filter(t=>w.every(x=>`${t.n} ${t.ab} ${LG[t.lg][1]}`.toLowerCase().includes(x))).sort((a,b)=>Object.keys(LG).indexOf(a.lg)-Object.keys(LG).indexOf(b.lg)).slice(0,40);el.innerHTML=r.map(line).join('')||'<p class="empty">No team by that name.</p>'}
+ const r=[...(list||[]),{lg:'ufc',id:'',n:'UFC',c:'d20a0a',ab:'MMA'}].filter(t=>w.every(x=>`${t.n} ${t.ab} ${LG[t.lg][1]}`.toLowerCase().includes(x))).sort((a,b)=>Object.keys(LG).indexOf(a.lg)-Object.keys(LG).indexOf(b.lg)).slice(0,40);el.innerHTML=r.map(line).join('')||`<p class="empty">${left?'Looking...':list?'No team by that name.':'Can\'t reach the team list. Check your connection.'}</p>`}
 
 /* ---- wiring ---- */
 const last={};function set(id,h){if(last[id]==h)return;last[id]=h;const el=$(id),a=document.activeElement,i=el.contains(a)?[...el.querySelectorAll('button,a,input')].indexOf(a):-1,ch=el.querySelector('.chips')?.scrollLeft;if(a?.id=='pick'&&id=='head'){last[id]='';return}el.innerHTML=h;if(i>=0)el.querySelectorAll('button,a,input')[i]?.focus({preventScroll:true});if(ch&&el.querySelector('.chips'))el.querySelector('.chips').scrollLeft=ch}
