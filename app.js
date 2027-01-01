@@ -44,8 +44,10 @@ function norm(lg,j){const kind=LG[lg][3],out=[];for(const ev of j.events||[]){tr
  else{const c=ev.competitions?.[0],g=c&&vs(lg,ev,c);if(g)out.push(g)}}catch(e){console.log('skipped',lg,ev?.id,e.message)}}return out}
 
 /* ---- loading ---- */
+// The feed sometimes lists tomorrow's bowl game under today. Its days run on Eastern time, until 4 in the morning.
+const etDay=w=>new Date(new Date(w)-144e5).toLocaleDateString('en-CA',{timeZone:'America/New_York'}).replace(/-/g,'');
 async function load(lg){if(busy[lg])return;busy[lg]=1;const at=ymd(day);if(!LG[lg][0]){await loadFights();if(at==ymd(day)){data[lg]=(fights[lg]||[]).filter(g=>!over(g)&&ymd(fday(g))==at);due[lg]=Date.now()+3e5}delete busy[lg];return paint()}try{const j=await grab(`${LG[lg][0]}/scoreboard?dates=${at}${LG[lg][2]||''}`);if(at!=ymd(day))return;
- data[lg]=norm(lg,j);watch(data[lg]);
+ data[lg]=norm(lg,j).filter(g=>g.k!='vs'||g.state!='pre'||g.off||etDay(g.when)==at);watch(data[lg]);
  okAt=Date.now();fails=0;const L=data[lg];for(const f of fav)if(f.lg==lg&&f.id&&(!f.c||!f.l)){const s=L.flatMap(g=>[g.a,g.b]).find(x=>x?.id==f.id);if(s){f.c=s.c.slice(1);f.l=s.l;put('teams',fav)}}const soon=L.some(g=>g.state=='pre'&&new Date(g.when)-now()<6e5);
  due[lg]=Date.now()+(L.some(g=>g.state=='in')?12e3:soon?3e4:L.length?12e4:9e5)}
  catch{if(at==ymd(day)){fails++;due[lg]=Date.now()+15e3;data[lg]??=null}}finally{delete busy[lg];if(at!=ymd(day))due[lg]=0;paint()}}
